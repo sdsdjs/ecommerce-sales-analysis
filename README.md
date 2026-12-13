@@ -1,8 +1,9 @@
-# 数据分析作品集：电商销售分析 + 真实商品价格分析
+# 数据分析作品集：电商销售分析 + 真实商品价格分析 + 多表经营分析
 
-项目包含两部分：
+项目包含三部分：
 - **Part A · 模拟零售数据全流程演示**：基于经典 Superstore 结构合成数据，走完清洗 → EDA → 可视化 → 看板 → 报告的完整流程。
 - **Part B · 真实数据分析（diamonds）**：基于公开真实成交数据集，完成清洗、pandas EDA，并配套一套可在 SQLite 实跑的 SQL 查询（分组聚合、窗口函数、排名、分层、交叉分析）。
+- **Part C · 多表关系数据建模**：客户/商品/订单三表，练习三表 JOIN、CTE、复购/留存/漏斗、窗口排名，并产出可导入主流 BI（Tableau / Looker Studio / Power BI）的宽表与交互看板。
 
 ## 技术栈
 - Python 3 · pandas · numpy · matplotlib · seaborn
@@ -67,24 +68,67 @@
 
 ---
 
+## Part C · 多表关系数据：客户 / 商品 / 订单
+
+### 数据说明
+> ⚠️ 本部分为**本地合成的模拟数据**（随机种子 42，可复现），用于演示多表建模、SQL 与 BI 流程；结论不代表真实业务。
+
+- 三表：`customers`（2,200 客户）、`products`（120 商品）、`orders`（7,322 订单行，完成订单进入分析）；三表 JOIN 宽表 `data/ecommerce_wide.csv`（6,877 行 × 17 列）。
+- 关系：订单事实表通过 `customer_id`、`product_id` 多对一关联客户、商品维度表。
+
+### 核心结论
+- GMV ¥13.16M，完成订单 5,020，购买客户 1,980，AOV ¥2,621，复购率 62.0%，毛利率 31.6%。
+- 复购客（≥2 单）以 62.0% 客户贡献 84.36% GMV，客户平均消费额约为新客的 3.3 倍。
+- 生命周期漏斗：注册 2,200 → 首单 1,980 → 复购 1,228 → 高价值 275；主要流失在「首单 → 复购」。
+- 产出月度 Cohort 留存矩阵、各类目 Top5 商品、Top 客户榜。
+
+### SQL 分析层（`sql/multi/`）
+7 条多表查询，结果导出到 `report/tables/sql/multi/`：
+
+| 查询 | 内容 | SQL 要点 |
+|---|---|---|
+| `m01_order_join.sql` | 三表 JOIN 订单明细 | 多表 JOIN + 派生毛利 |
+| `m02_category_monthly.sql` | 类目 × 月度趋势 | CTE + 分组聚合 |
+| `m03_repurchase_overall.sql` | 新客/复购客对比 | CTE + 客户级聚合 + 占比 |
+| `m04_cohort_retention.sql` | 月度 Cohort 留存 | CTE + 日期差 + 条件计数 |
+| `m05_lifecycle_funnel.sql` | 生命周期漏斗 | 多 CTE + UNION ALL |
+| `m06_top_products.sql` | 各类目 Top5 商品 | ROW_NUMBER 分区排名 |
+| `m07_top_customers.sql` | Top 客户榜 | 客户级聚合 + 排序 |
+
+### 相关文件
+- 脚本：`scripts/generate_ecommerce_db.py`、`scripts/run_multi_sql.py`、`scripts/build_dashboard_ecommerce.py`
+- 报告：`report/ecommerce_multi_table.md`；BI 搭建指南：`docs/bi_dashboard_guide.md`
+- 交互看板：`dashboard_ecommerce.html`（KPI、区域/类目/渠道联动、漏斗、Cohort 热力图）
+- BI 宽表：`data/ecommerce_wide.csv`；SQL 结果：`report/tables/sql/multi/`
+
+---
+
 ## 项目结构
 ```
 da-ecommerce-sales/
 ├── data/
-│   ├── superstore.csv / superstore_clean.csv     # Part A 模拟数据
-│   └── diamonds_raw.csv / diamonds_clean.csv     # Part B 真实数据
-├── sql/                                           # Part B SQL 查询
+│   ├── superstore.csv / superstore_clean.csv                 # Part A 模拟数据
+│   ├── diamonds_raw.csv / diamonds_clean.csv                 # Part B 真实数据
+│   ├── raw_customers.csv / raw_products.csv / raw_orders.csv # Part C 三表
+│   └── ecommerce_wide.csv                                     # Part C BI 宽表（三表 JOIN）
+├── sql/
+│   ├── 01–08_*.sql                          # Part B 单表/分组 SQL
+│   └── multi/ m01–m07_*.sql                  # Part C 多表 SQL
 ├── notebooks/01_eda.ipynb
 ├── scripts/
-│   ├── generate_dataset.py / clean_data.py / eda_analysis.py      # Part A
-│   └── clean_diamonds.py / build_db.py / run_sql.py / eda_diamonds.py / build_dashboard.py  # Part B
+│   ├── generate_dataset.py / clean_data.py / eda_analysis.py            # Part A
+│   ├── clean_diamonds.py / build_db.py / run_sql.py / eda_diamonds.py / build_dashboard.py  # Part B
+│   └── generate_ecommerce_db.py / run_multi_sql.py / build_dashboard_ecommerce.py           # Part C
 ├── charts/                                       # 图表 PNG（q1–q5 / dia_*）
+├── docs/bi_dashboard_guide.md                    # Part C 主流 BI 搭建指南
 ├── report/
 │   ├── analysis_questions.md / analysis_report.md          # Part A
-│   ├── real_data_diamonds.md / interview_qa.md           # Part B
-│   └── tables/（含 sql/ 子目录）
+│   ├── real_data_diamonds.md                               # Part B
+│   ├── ecommerce_multi_table.md / interview_qa.md          # Part C
+│   └── tables/（含 sql/、sql/multi/ 子目录）
 ├── dashboard.html                                # Part A 看板
-└── dashboard_diamonds.html                       # Part B 真实数据交互看板
+├── dashboard_diamonds.html                       # Part B 真实数据交互看板
+└── dashboard_ecommerce.html                      # Part C 多表经营看板
 ```
 
 ## 如何运行
@@ -105,10 +149,16 @@ python3 -m venv .venv
 .venv/bin/python scripts/eda_diamonds.py      # pandas EDA 与出图
 .venv/bin/python scripts/build_dashboard.py   # 生成交互看板 dashboard_diamonds.html
 
-# 4. 打开看板：浏览器直接打开 dashboard.html / dashboard_diamonds.html
+# 4. Part C：多表数据 + SQL + BI 看板
+.venv/bin/python scripts/generate_ecommerce_db.py   # 生成三表 CSV 与 SQLite 库
+.venv/bin/python scripts/run_multi_sql.py           # 执行多表 SQL 并导出宽表
+.venv/bin/python scripts/build_dashboard_ecommerce.py  # 生成 dashboard_ecommerce.html
+
+# 5. 打开看板：浏览器直接打开 dashboard.html / dashboard_diamonds.html / dashboard_ecommerce.html
 ```
 
 ## 局限性
-- Part A 为模拟合成数据，仅用于展示方法；Part B 缺少成本、库存、销量等字段，无法计算毛利与周转。
+- Part A、Part C 为模拟合成数据，仅用于展示方法与流程；Part B 缺少成本、库存、销量等字段，无法计算毛利与周转。
 - Part B 以描述性分析为主，未做统计显著性检验；品质溢价需在控制克拉后用回归或匹配分组进一步估算。
+- Part C 的 Cohort 留存受模拟数据归类方式影响存在非单调回摆；复购/高价值分布不代表真实业务，需在真实数据上复核。
 - 少量尺寸极端异常未做缩尾，后续可复核剔除。
