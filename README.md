@@ -60,8 +60,9 @@
 | `08_cut_clarity.sql` | 切工 × 净度交叉 | 多列 GROUP BY |
 
 ### 相关文件
-- 脚本：`scripts/clean_diamonds.py`、`scripts/build_db.py`、`scripts/run_sql.py`、`scripts/eda_diamonds.py`
+- 脚本：`scripts/clean_diamonds.py`、`scripts/build_db.py`、`scripts/run_sql.py`、`scripts/eda_diamonds.py`、`scripts/build_dashboard.py`
 - 报告：`report/real_data_diamonds.md`
+- 交互看板：`dashboard_diamonds.html`（筛选联动 KPI、价格分布、分组均价、克拉-价格散点、价格分层、克拉带）
 - 图表：`charts/dia_*.png`；pandas 汇总表：`report/tables/dia_*.csv`；SQL 结果：`report/tables/sql/`
 
 ---
@@ -76,13 +77,14 @@ da-ecommerce-sales/
 ├── notebooks/01_eda.ipynb
 ├── scripts/
 │   ├── generate_dataset.py / clean_data.py / eda_analysis.py      # Part A
-│   └── clean_diamonds.py / build_db.py / run_sql.py / eda_diamonds.py  # Part B
+│   └── clean_diamonds.py / build_db.py / run_sql.py / eda_diamonds.py / build_dashboard.py  # Part B
 ├── charts/                                       # 图表 PNG（q1–q5 / dia_*）
 ├── report/
 │   ├── analysis_questions.md / analysis_report.md          # Part A
 │   ├── real_data_diamonds.md / interview_qa.md           # Part B
 │   └── tables/（含 sql/ 子目录）
-└── dashboard.html
+├── dashboard.html                                # Part A 看板
+└── dashboard_diamonds.html                       # Part B 真实数据交互看板
 ```
 
 ## 如何运行
@@ -101,8 +103,9 @@ python3 -m venv .venv
 .venv/bin/python scripts/build_db.py           # 导入 SQLite（生成 data/diamonds.db）
 .venv/bin/python scripts/run_sql.py            # 执行 sql/ 全部查询并导出结果
 .venv/bin/python scripts/eda_diamonds.py      # pandas EDA 与出图
+.venv/bin/python scripts/build_dashboard.py   # 生成交互看板 dashboard_diamonds.html
 
-# 4. 打开看板：浏览器直接打开 dashboard.html
+# 4. 打开看板：浏览器直接打开 dashboard.html / dashboard_diamonds.html
 ```
 
 ## 局限性
