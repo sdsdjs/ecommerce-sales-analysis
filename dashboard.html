@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>电商销售数据分析看板</title>
+<style>
+  :root{
+    --blue:#2c7fb8; --teal:#41b6c4; --orange:#d95f0e; --ink:#1f2d3d;
+    --bg:#f4f7fa; --card:#ffffff; --line:#e3ebf1; --muted:#5b7186;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+  nav{position:sticky;top:0;z-index:10;background:var(--card);border-bottom:1px solid var(--line);padding:14px 28px;display:flex;flex-wrap:wrap;align-items:center;gap:16px}
+  nav h1{font-size:18px;font-weight:700}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+  .filters button{border:1px solid var(--line);background:#fff;color:var(--muted);padding:6px 14px;border-radius:18px;cursor:pointer;font-size:13px}
+  .filters button.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .wrap{max-width:1180px;margin:0 auto;padding:24px 28px}
+  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-bottom:24px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .kpi .label{font-size:13px;color:var(--muted)}
+  .kpi .value{font-size:24px;font-weight:700;margin-top:6px}
+  .kpi .sub{font-size:12px;color:var(--muted);margin-top:4px}
+  .section-title{font-size:15px;font-weight:700;margin:22px 0 14px}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .card h3{font-size:14px;margin-bottom:10px}
+  .card img{width:100%;height:auto;border-radius:8px}
+  .card p{font-size:13px;color:var(--muted);margin-top:8px}
+  .notes{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:24px}
+  .notes h2{font-size:16px;margin-bottom:12px}
+  .notes ul{padding-left:20px}
+  .notes li{margin-bottom:10px;font-size:14px}
+  .notes li b{color:var(--blue)}
+  .tag{display:inline-block;font-size:12px;color:var(--orange);border:1px solid #f3d3b8;border-radius:6px;padding:1px 8px;margin-left:6px}
+  footer{max-width:1180px;margin:0 auto;padding:18px 28px;color:var(--muted);font-size:12px}
+  @media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<nav>
+  <h1>电商销售数据分析看板 <span class="tag">2014–2017 · 模拟数据</span></h1>
+  <div class="filters">
+    <button class="active" data-group="all">全部</button>
+    <button data-group="trend">整体走势</button>
+    <button data-group="mix">品类 / 地区</button>
+    <button data-group="discount">折扣影响</button>
+    <button data-group="customer">客户分层</button>
+  </div>
+</nav>
+
+<div class="wrap">
+  <div class="kpis">
+    <div class="kpi"><div class="label">总销售额</div><div class="value">$6.42M</div><div class="sub">6,416,050 美元</div></div>
+    <div class="kpi"><div class="label">总利润</div><div class="value">$183.1K</div><div class="sub">183,076 美元</div></div>
+    <div class="kpi"><div class="label">订单数</div><div class="value">9,990</div><div class="sub">客单价 $642.25</div></div>
+    <div class="kpi"><div class="label">整体利润率</div><div class="value">2.85%</div><div class="sub">利润 / 销售额</div></div>
+    <div class="kpi"><div class="label">亏损订单占比</div><div class="value">31.8%</div><div class="sub">3,174 笔利润为负</div></div>
+  </div>
+
+  <div class="section-title">图表分析</div>
+  <div class="grid">
+    <div class="card" data-g="trend">
+      <h3>① 月度销售与利润走势</h3>
+      <img src="charts/q1_monthly_trend.png" alt="月度销售利润趋势">
+      <p>四年销售总体平稳，2017 年销售额略降；利润小幅回升。月度波动较大，季节性信号偏弱。</p>
+    </div>
+    <div class="card" data-g="mix">
+      <h3>② 品类销售 vs 利润</h3>
+      <img src="charts/q2_category_sales_profit.png" alt="品类销售与利润">
+      <p>Technology 占销售额 62.3%，利润率却仅 1.25%；Furniture 以 31.4% 销售贡献 51.9% 利润；Office Supplies 利润率最高（9.52%）。</p>
+    </div>
+    <div class="card" data-g="mix">
+      <h3>③ 地区销售与利润率</h3>
+      <img src="charts/q2_region_margin.png" alt="地区表现">
+      <p>South 销售额最高但利润率最低（2.39%）；Central 利润率最高（3.52%），是经营质量最好的地区。</p>
+    </div>
+    <div class="card" data-g="mix">
+      <h3>④ 客户细分利润率</h3>
+      <img src="charts/q2_segment_margin.png" alt="客户细分利润率">
+      <p>Corporate 利润率最高（3.09%），Home Office 最低（2.33%）；Consumer 贡献约一半销售与利润。</p>
+    </div>
+    <div class="card" data-g="mix">
+      <h3>⑤ 子类别利润率排名</h3>
+      <img src="charts/q3_subcategory_margin.png" alt="子类别利润率">
+      <p>办公耗材类（Labels、Envelopes、Supplies 等）利润率领先；Computers、Copiers、Accessories 等科技类最薄。</p>
+    </div>
+    <div class="card" data-g="discount">
+      <h3>⑥ 折扣与利润率 / 销量</h3>
+      <img src="charts/q4_discount_margin.png" alt="折扣影响">
+      <p>折扣与利润率强负相关（r = -0.92）：无折扣利润率 13.5%，折扣 ≥30% 普遍亏损；折扣并未带来销量提升（相关 -0.01）。</p>
+    </div>
+    <div class="card" data-g="customer">
+      <h3>⑦ 客户分层：规模与价值</h3>
+      <img src="charts/q5_customer_tier.png" alt="客户分层">
+      <p>高价值 25% 客户贡献 44.1% 消费；各层客户数量接近，价值随层级单调上升，适合差异化运营。</p>
+    </div>
+  </div>
+
+  <div class="notes">
+    <h2>核心结论与建议</h2>
+    <ul>
+      <li><b>高销售不等于高利润：</b>Technology 是收入主力但利润率极薄，是利润改善的首要板块；建议复核机型定价与供应链成本，控制高额促销。</li>
+      <li><b>折扣换不来销量：</b>提高折扣没有明显拉动数量，却显著拉低利润；建议设置折扣审批底线，避免 ≥30% 的深度折扣。</li>
+      <li><b>扶持有质量的板块与地区：</b>倾斜资源到高利润率的 Office Supplies、Furniture，以及 Central 等高质量地区；复盘 South 的定价与配送成本。</li>
+      <li><b>差异化客户运营：</b>对高价值客户做专属维护，对沉睡客户定向唤醒，减少面向全量客户的普发折扣。</li>
+    </ul>
+  </div>
+</div>
+
+<footer>说明：本项目数据为本地合成的模拟数据，仅用于展示数据分析流程与方法；结论不代表真实市场。分析代码见 scripts/，汇总表见 report/tables/。</footer>
+
+<script>
+  const btns = document.querySelectorAll('.filters button');
+  const cards = document.querySelectorAll('.card');
+  btns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      btns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const g = btn.dataset.group;
+      cards.forEach(c => {
+        c.style.display = (g === 'all' || c.dataset.g === g) ? '' : 'none';
+      });
+    });
+  });
+</script>
+</body>
+</html>

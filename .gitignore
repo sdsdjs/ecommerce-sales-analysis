@@ -1,0 +1,19 @@
+# Python 虚拟环境
+.venv/
+venv/
+env/
+
+# 缓存
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+
+# 系统/编辑器
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# 数据（如需保留示例数据可注释掉）
+# data/*.csv

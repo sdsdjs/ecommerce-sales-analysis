@@ -1,0 +1,17 @@
+Category,Sub-Category,Sales,Profit,Quantity,Orders,Profit Margin
+Technology,Computers,1044536.43,9171.54,1520,473,0.0088
+Technology,Copiers,1742290.11,20040.14,1419,441,0.0115
+Technology,Accessories,90877.96,1292.74,1375,448,0.0142
+Technology,Phones,422608.57,6381.1,1494,456,0.0151
+Technology,Machines,698565.01,12982.13,1486,471,0.0186
+Furniture,Tables,767302.69,33670.04,2230,715,0.0439
+Furniture,Bookcases,470203.72,21436.2,2574,812,0.0456
+Furniture,Chairs,572788.41,29115.84,2352,743,0.0508
+Furniture,Furnishings,205688.99,10792.79,2320,743,0.0525
+Office Supplies,Art,49820.08,4615.63,2235,698,0.0926
+Office Supplies,Paper,36559.69,3422.63,2085,660,0.0936
+Office Supplies,Binders,70595.86,6634.89,2014,638,0.094
+Office Supplies,Storage,121239.47,11501.26,2201,679,0.0949
+Office Supplies,Supplies,86481.71,8340.19,2009,640,0.0964
+Office Supplies,Envelopes,18816.85,1863.68,2156,710,0.099
+Office Supplies,Labels,17674.72,1815.23,2055,663,0.1027
