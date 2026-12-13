@@ -1,0 +1,17 @@
+cut,color,clarity,carat,price,rk
+Fair,G,SI1,2.01,18574,1
+Fair,H,VS2,2.02,18565,2
+Fair,J,I1,4.5,18531,3
+Good,I,VS2,2.07,18707,1
+Good,F,SI2,2.67,18686,2
+Good,H,VS2,2.01,18640,3
+Ideal,G,IF,1.51,18806,1
+Ideal,G,SI2,2.07,18804,2
+Ideal,G,SI2,2.15,18791,3
+Premium,I,VS2,2.29,18823,1
+Premium,I,SI1,2.29,18797,2
+Premium,H,SI1,2.04,18795,3
+Premium,I,VS1,2.0,18795,3
+Very Good,G,SI1,2.0,18818,1
+Very Good,H,SI1,2.0,18803,2
+Very Good,H,SI1,2.03,18781,3
