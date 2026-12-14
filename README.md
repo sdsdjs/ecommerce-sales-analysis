@@ -6,10 +6,11 @@
 
 ![电商经营分析看板：KPI 与月度趋势](charts/ec_dashboard_top.png)
 
-项目包含三部分：
+项目包含四部分：
 - **Part A · 模拟零售数据全流程演示**：基于经典 Superstore 结构合成数据，走完清洗 → EDA → 可视化 → 看板 → 报告的完整流程。
 - **Part B · 真实数据分析（diamonds）**：基于公开真实成交数据集，完成清洗、pandas EDA，并配套一套可在 SQLite 实跑的 SQL 查询（分组聚合、窗口函数、排名、分层、交叉分析）。
-- **Part C · 多表关系数据建模**：客户/商品/订单三表，练习三表 JOIN、CTE、复购/留存/漏斗、窗口排名，并产出可导入主流 BI（Tableau / Looker Studio / Power BI）的宽表与交互看板。
+- **Part C · 多表关系数据建模（模拟）**：客户/商品/订单三表，练习三表 JOIN、CTE、复购/留存/漏斗、窗口排名，并产出可导入主流 BI（Tableau / Looker Studio / Power BI）的宽表与交互看板。
+- **Part D · 真实多表电商分析（Olist）**：巴西公开电商数据集，8 张表（订单/客户/商品/卖家/订单项/支付/评价/类目翻译），完成清洗、多表 SQL、复购/留存/漏斗/类目/卖家/支付/评价分析与交互看板。
 
 ## 技术栈
 - Python 3 · pandas · numpy · matplotlib · seaborn
@@ -111,6 +112,45 @@
 
 ---
 
+## Part D · 真实多表电商分析（Olist 巴西电商）
+
+### 数据来源与清洗
+- **来源**：Olist Brazilian E-Commerce Public Dataset（公开数据集，2016–2018 巴西平台订单），经 GitHub 公开仓库镜像下载。
+- **覆盖 8 张表**：订单、客户、商品、卖家、订单项、支付、评价、类目翻译；订单 99,441、客户 99,441、商品 32,951、卖家 3,095、订单项 112,650、支付 103,886、评价 99,224。
+- 清洗：日期解析、类目缺失填 `unknown`、同订单多条评价取最新一条、外键孤儿校验为 0；核心分析仅用 `delivered` 订单（96,478 单）。
+- **复购口径**：同一真人多次下单会有不同 `customer_id`，复购按 `customer_unique_id` 跨订单识别。
+
+### 核心结论
+- GMV **R$ 15.42M**，完成订单 96,478，购买客户 93,358，AOV **R$ 159.83**，商品件数 110,197，平均评分 **4.08**。
+- 复购客（≥2 单）仅占约 **3.0%**、贡献约 5.6% GMV，客户平均消费额约为新客 1.9 倍——平台型电商低复购的真实特征。
+- 生命周期漏斗：完成首单 93,358 → 复购 2,801 → 高价值(≥3 单) 228；主要流失在「首单 → 复购」。
+- 类目头部：健康美容、手表礼品、家居床桌、运动休闲、电脑配件；支付以信用卡为主（金额占 78.34%，平均分期 3.51 期）；4~5 分评价合计约 77%。
+
+![Olist 经营看板：KPI 与月度趋势](charts/olist_dashboard_top.png)
+
+### SQL 分析层（`sql/olist/`）
+9 条多表查询，结果导出到 `report/tables/sql/olist/`：
+
+| 查询 | 内容 | SQL 要点 |
+|---|---|---|
+| `o01_overall_kpi.sql` | delivered 整体 KPI | 多表 JOIN + 聚合 |
+| `o02_repurchase.sql` | 新客/复购客对比 | CTE + 客户级聚合 + 占比 |
+| `o03_cohort_retention.sql` | 月度 Cohort 留存 | CTE + 日期差 + 条件计数 |
+| `o04_lifecycle_funnel.sql` | 生命周期漏斗 | 多 CTE + UNION ALL |
+| `o05_category_performance.sql` | 类目 GMV/件单价/运费/均分 | JOIN + 分组聚合 |
+| `o06_top_products.sql` | 各类目 Top5 商品 | ROW_NUMBER 分区排名 |
+| `o07_top_sellers.sql` | Top 卖家榜 | 分组聚合 + 排序 |
+| `o08_payment.sql` | 支付方式表现 | 分组聚合 + 占比/分期 |
+| `o09_review.sql` | 评价分布与分组 | CASE WHEN + 分组聚合 |
+
+### 相关文件
+- 脚本：`scripts/fetch_olist_data.py`、`scripts/build_olist_db.py`、`scripts/run_olist_sql.py`、`scripts/build_dashboard_olist.py`
+- 报告：`report/olist_ecommerce.md`
+- 交互看板：`dashboard_olist.html`（KPI、客户州/类目/卖家州联动、支付占比、复购对比、评价分布、漏斗、Cohort 热力图）
+- SQL 结果：`report/tables/sql/olist/`；原始与派生大表由脚本重建，不纳入仓库。
+
+---
+
 ## 项目结构
 ```
 da-ecommerce-sales/
@@ -119,25 +159,30 @@ da-ecommerce-sales/
 │   ├── diamonds_raw.csv / diamonds_clean.csv                 # Part B 真实数据
 │   ├── raw_customers.csv / raw_products.csv / raw_orders.csv # Part C 三表
 │   ├── ecommerce_wide.csv                                     # Part C 订单明细宽表（三表 JOIN）
-│   └── ecommerce_customers_metrics.csv                        # Part C 客户级汇总表
+│   ├── ecommerce_customers_metrics.csv                        # Part C 客户级汇总表
+│   └── olist/（原始 CSV 与 clean 派生表，脚本重建，不入库）
 ├── sql/
 │   ├── 01–08_*.sql                          # Part B 单表/分组 SQL
-│   └── multi/ m01–m07_*.sql                  # Part C 多表 SQL
+│   ├── multi/ m01–m07_*.sql                  # Part C 多表 SQL
+│   └── olist/ o01–o09_*.sql                  # Part D Olist 真实多表 SQL
 ├── notebooks/01_eda.ipynb
 ├── scripts/
 │   ├── generate_dataset.py / clean_data.py / eda_analysis.py            # Part A
 │   ├── clean_diamonds.py / build_db.py / run_sql.py / eda_diamonds.py / build_dashboard.py  # Part B
-│   └── generate_ecommerce_db.py / run_multi_sql.py / build_dashboard_ecommerce.py           # Part C
-├── charts/                                       # 图表 PNG（q1–q5 / dia_*）
+│   ├── generate_ecommerce_db.py / run_multi_sql.py / build_dashboard_ecommerce.py           # Part C
+│   └── fetch_olist_data.py / build_olist_db.py / run_olist_sql.py / build_dashboard_olist.py # Part D
+├── charts/                                       # 图表 PNG（q1–q5 / dia_* / olist_*）
 ├── docs/bi_dashboard_guide.md                    # Part C 主流 BI 搭建指南
 ├── report/
 │   ├── analysis_questions.md / analysis_report.md          # Part A
 │   ├── real_data_diamonds.md                               # Part B
 │   ├── ecommerce_multi_table.md / interview_qa.md          # Part C
-│   └── tables/（含 sql/、sql/multi/ 子目录）
+│   ├── olist_ecommerce.md                                  # Part D 真实多表分析报告
+│   └── tables/（含 sql/、sql/multi/、sql/olist/ 子目录）
 ├── dashboard.html                                # Part A 看板
 ├── dashboard_diamonds.html                       # Part B 真实数据交互看板
-└── dashboard_ecommerce.html                      # Part C 多表经营看板
+├── dashboard_ecommerce.html                      # Part C 多表经营看板
+└── dashboard_olist.html                         # Part D Olist 真实多表看板
 ```
 
 ## 如何运行
@@ -164,11 +209,18 @@ python3 -m venv .venv
 .venv/bin/python scripts/build_bi_ready_csv.py      # 导出客户级汇总表
 .venv/bin/python scripts/build_dashboard_ecommerce.py  # 生成 dashboard_ecommerce.html
 
-# 5. 打开看板：浏览器直接打开 dashboard.html / dashboard_diamonds.html / dashboard_ecommerce.html
+# 5. Part D：Olist 真实多表数据 + SQL + 看板
+.venv/bin/python scripts/fetch_olist_data.py       # 下载 8 张原始 CSV（data/olist/）
+.venv/bin/python scripts/build_olist_db.py        # 清洗导入 SQLite（生成 data/olist.db，建索引）
+.venv/bin/python scripts/run_olist_sql.py          # 执行 sql/olist/ 全部查询并导出结果
+.venv/bin/python scripts/build_dashboard_olist.py  # 生成 dashboard_olist.html
+
+# 6. 打开看板：浏览器直接打开 dashboard.html / dashboard_diamonds.html / dashboard_ecommerce.html / dashboard_olist.html
 ```
 
 ## 局限性
 - Part A、Part C 为模拟合成数据，仅用于展示方法与流程；Part B 缺少成本、库存、销量等字段，无法计算毛利与周转。
 - Part B 以描述性分析为主，未做统计显著性检验；品质溢价需在控制克拉后用回归或匹配分组进一步估算。
 - Part C 的 Cohort 留存受模拟数据归类方式影响存在非单调回摆；复购/高价值分布不代表真实业务，需在真实数据上复核。
+- Part D（Olist）数据止于 2018-08，后期 cohort 存在右截尾（留存显示为 0 不代表真实流失）；数据集无成本、库存与退货字段，无法计算毛利与周转；以描述性分析为主，未做显著性检验；地理坐标表本次未纳入。
 - 少量尺寸极端异常未做缩尾，后续可复核剔除。
