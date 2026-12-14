@@ -73,7 +73,7 @@
 ### 数据说明
 > ⚠️ 本部分为**本地合成的模拟数据**（随机种子 42，可复现），用于演示多表建模、SQL 与 BI 流程；结论不代表真实业务。
 
-- 三表：`customers`（2,200 客户）、`products`（120 商品）、`orders`（7,322 订单行，完成订单进入分析）；三表 JOIN 宽表 `data/ecommerce_wide.csv`（6,877 行 × 17 列）。
+- 三表：`customers`（2,200 客户）、`products`（120 商品）、`orders`（7,322 订单行，完成订单进入分析）；三表 JOIN 宽表 `data/ecommerce_wide.csv`（6,877 行 × 17 列），另导出客户级汇总 `data/ecommerce_customers_metrics.csv`（1,980 行 × 8 列）。
 - 关系：订单事实表通过 `customer_id`、`product_id` 多对一关联客户、商品维度表。
 
 ### 核心结论
@@ -96,10 +96,10 @@
 | `m07_top_customers.sql` | Top 客户榜 | 客户级聚合 + 排序 |
 
 ### 相关文件
-- 脚本：`scripts/generate_ecommerce_db.py`、`scripts/run_multi_sql.py`、`scripts/build_dashboard_ecommerce.py`
+- 脚本：`scripts/generate_ecommerce_db.py`、`scripts/run_multi_sql.py`、`scripts/build_dashboard_ecommerce.py`、`scripts/build_bi_ready_csv.py`
 - 报告：`report/ecommerce_multi_table.md`；BI 搭建指南：`docs/bi_dashboard_guide.md`
 - 交互看板：`dashboard_ecommerce.html`（KPI、区域/类目/渠道联动、漏斗、Cohort 热力图）
-- BI 宽表：`data/ecommerce_wide.csv`；SQL 结果：`report/tables/sql/multi/`
+- BI 数据表：`data/ecommerce_wide.csv`（订单明细）、`data/ecommerce_customers_metrics.csv`（客户级汇总）；SQL 结果：`report/tables/sql/multi/`
 
 ---
 
@@ -110,7 +110,8 @@ da-ecommerce-sales/
 │   ├── superstore.csv / superstore_clean.csv                 # Part A 模拟数据
 │   ├── diamonds_raw.csv / diamonds_clean.csv                 # Part B 真实数据
 │   ├── raw_customers.csv / raw_products.csv / raw_orders.csv # Part C 三表
-│   └── ecommerce_wide.csv                                     # Part C BI 宽表（三表 JOIN）
+│   ├── ecommerce_wide.csv                                     # Part C 订单明细宽表（三表 JOIN）
+│   └── ecommerce_customers_metrics.csv                        # Part C 客户级汇总表
 ├── sql/
 │   ├── 01–08_*.sql                          # Part B 单表/分组 SQL
 │   └── multi/ m01–m07_*.sql                  # Part C 多表 SQL
@@ -151,7 +152,8 @@ python3 -m venv .venv
 
 # 4. Part C：多表数据 + SQL + BI 看板
 .venv/bin/python scripts/generate_ecommerce_db.py   # 生成三表 CSV 与 SQLite 库
-.venv/bin/python scripts/run_multi_sql.py           # 执行多表 SQL 并导出宽表
+.venv/bin/python scripts/run_multi_sql.py           # 执行多表 SQL 并导出订单明细宽表
+.venv/bin/python scripts/build_bi_ready_csv.py      # 导出客户级汇总表
 .venv/bin/python scripts/build_dashboard_ecommerce.py  # 生成 dashboard_ecommerce.html
 
 # 5. 打开看板：浏览器直接打开 dashboard.html / dashboard_diamonds.html / dashboard_ecommerce.html

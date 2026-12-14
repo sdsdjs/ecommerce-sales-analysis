@@ -1,10 +1,14 @@
 # 主流 BI 工具搭建指南：电商多表经营看板
 
 本指南把 Part C 的三表数据集接到主流 BI 工具里，复现 `dashboard_ecommerce.html` 的看板。
-配套宽表：`data/ecommerce_wide.csv`（三表 JOIN 后的完成订单明细，6,877 行 × 17 列）；
-原始三表：`data/raw_customers.csv`、`data/raw_products.csv`、`data/raw_orders.csv`。
+配套两张表（口径与 `sql/multi/m03_repurchase_overall.sql` 一致）：
+
+- `data/ecommerce_wide.csv`：三表 JOIN 后的**订单行明细**（6,877 行 × 17 列），做 GMV、订单数、区域/类目/渠道等订单视角图表。
+- `data/ecommerce_customers_metrics.csv`：**客户级汇总**（每客户一行，1,980 行 × 8 列），做新客/复购客、客户价值等客户视角图表。字段：`cust_order_count`（订单数）、`customer_type`（新客/复购客）、`cust_total_spend`（累计消费）、`cust_aov`（客户均单额）。
+- 原始三表：`data/raw_customers.csv`、`data/raw_products.csv`、`data/raw_orders.csv`。
 
 > ⚠️ 本数据集为**模拟合成数据**（随机种子 42，可复现），用于演示多表建模与 BI 流程，结论不代表真实业务。
+> 注意：客户级字段不要回填到订单明细后再 SUM，否则会按订单行重复累加；客户视角图直接接 `ecommerce_customers_metrics.csv`。
 
 ## 一、字段说明与口径
 
@@ -57,21 +61,23 @@
 
 ## 三、Tableau Public（免费，推荐先做这版）
 
-1. 打开 [tableau.com/products/public](https://www.tableau.com/products/public) 下载安装 Tableau Public（免费）。
-2. 启动 → **连接 → 文本文件** → 选择 `data/ecommerce_wide.csv`。
+> 作品集用 **Tableau Public** 即可（免费、可发布公开链接）；不要下成 Tableau Desktop（付费试用版）。安装包较大，当前网络下载很慢时，先换手机热点或可访问外网的网络再下。
+
+1. 打开 [tableau.com/products/public](https://www.tableau.com/products/public) 下载安装 **Tableau Public**（macOS arm64 / Intel 选对应版本），启动后注册/登录免费账号。
+2. 接入两张表：**连接 → 文本文件**，先选 `data/ecommerce_wide.csv`；客户视角图再添加 `data/ecommerce_customers_metrics.csv`。
 3. 数据面板确认：
    - 右键 `order_date` → **更改数据类型 → 日期**；
    - 度量字段（`net_amount` 等）默认聚合为求和，维度字段保持蓝色。
 4. 建核心 KPI（工作表）：
-   - 拖 `net_amount` 到文本 → 快速表计算确认是 **SUM**；
+   - 拖 `net_amount` 到文本 → 确认是 **SUM**；
    - 拖 `order_id` 到文本 → 右键聚合方式改为 **计数(COUNTD)**；`customer_id` 同理。
 5. 按「第二节图表清单」逐张建工作表：把维度拖到 **列/行**，度量拖到 **标记 → 文本/大小/颜色**，在「显示方式」里选柱线组合、条形、饼图等。
 6. 新建**仪表板**，把工作表拖入排列；用 **工作表顶部的筛选器**（区域、类目、渠道）做全局联动。
 7. 保存到 Tableau Public 账号（公开可访问链接），把链接贴到 README 作品集首页。
 
 ### 复购 / 留存在 Tableau 里的实现
-- 客户类型：先在数据源按 `customer_id` 计算 `MAX(订单数)`，`IF 订单数>=2 THEN '复购客' ELSE '新客' END`（等级计算字段）。
-- Cohort 留存：直接接入 `report/tables/sql/multi/m04_cohort_retention.csv`，行=cohort、列=m0~m4、颜色=留存率。
+- 新客/复购客对比：直接接 `ecommerce_customers_metrics.csv`，维度=`customer_type`，度量=`AVG(cust_total_spend)`（客户平均消费额）；`cust_order_count`、`cust_aov` 已预算好，无需再写 LOD 计算字段。
+- Cohort 留存：接入 `report/tables/sql/multi/m04_cohort_retention.csv`，行=cohort、列=m0~m4、颜色=留存率。
 
 ## 四、Looker Studio（Google 免费，浏览器内完成）
 
@@ -116,6 +122,7 @@
 
 - [ ] 订单数是去重计数（`COUNTD`），不是订单行数。
 - [ ] 金额口径统一用 `net_amount`（净金额），毛利用 `gross_profit`。
+- [ ] 客户视角图接 `ecommerce_customers_metrics.csv`，不要把客户级字段铺回明细后 SUM。
 - [ ] 复购/新客对比用「客户平均消费额」，不用订单行均值。
 - [ ] 日期字段已识别为日期类型，月份按年-月聚合。
 - [ ] 漏斗、Cohort 图接 SQL 结果表，而非宽表硬拖。
