@@ -6,14 +6,16 @@
 
 ![电商经营分析看板：KPI 与月度趋势](charts/ec_dashboard_top.png)
 
-项目包含四部分：
+项目包含五部分：
 - **Part A · 模拟零售数据全流程演示**：基于经典 Superstore 结构合成数据，走完清洗 → EDA → 可视化 → 看板 → 报告的完整流程。
 - **Part B · 真实数据分析（diamonds）**：基于公开真实成交数据集，完成清洗、pandas EDA，并配套一套可在 SQLite 实跑的 SQL 查询（分组聚合、窗口函数、排名、分层、交叉分析）。
 - **Part C · 多表关系数据建模（模拟）**：客户/商品/订单三表，练习三表 JOIN、CTE、复购/留存/漏斗、窗口排名，并产出可导入主流 BI（Tableau / Looker Studio / Power BI）的宽表与交互看板。
 - **Part D · 真实多表电商分析（Olist）**：巴西公开电商数据集，8 张表（订单/客户/商品/卖家/订单项/支付/评价/类目翻译），完成清洗、多表 SQL、复购/留存/漏斗/类目/卖家/支付/评价分析与交互看板。
+- **Part E · 客户分层与复购预测（建模延伸）**：在 Olist 数据上做 RFM 打分、K-means 客户分群，并用无泄漏口径的逻辑回归预测复购，输出分层运营策略。
 
 ## 技术栈
 - Python 3 · pandas · numpy · matplotlib · seaborn
+- 建模：scikit-learn（K-means、逻辑回归、标准化）· scipy
 - SQLite（标准库 sqlite3）· ANSI SQL
 - Jupyter Notebook · HTML / CSS / 原生 JavaScript
 
@@ -151,6 +153,29 @@
 
 ---
 
+## Part E · 客户分层与复购预测（建模延伸，基于 Olist）
+
+在 Part D 描述性分析之上，补一层客户分群与预测建模，覆盖 RFM、无监督聚类、有监督分类与模型评估。
+
+### 方法与流程
+- **特征工程**：按客户聚合 R（最近购买间隔）、F（频次）、M（累计金额）、客单价、类目数、平均评价；复购标签 `y = F≥2`。
+- **RFM 打分**：排名分位五分档，R 反向、F/M 正向；规则分层作为聚类对照。
+- **K-means 聚类**：长尾特征对数变换后标准化，肘部法 + 轮廓系数选 K=4，输出四类客户画像。
+- **逻辑回归复购预测**：无泄漏口径，仅使用首单可得特征（首单金额/类目/评价/州）；类别 one-hot、数值标准化，分层划分训练/测试集，`class_weight='balanced'` 应对 3% 类别不平衡；用混淆矩阵、召回率、AUC 评估。
+
+### 核心结论
+- 四类客群：低价普通新客 46.4%、高客单好评新客 36.2%、低评价新客 15.7%、忠实复购客 1.7%。
+- 复购预测 **AUC 0.554**（召回 45.9%、精确率 3.6%）：首单特征对复购预测力有限，复购更多取决于履约体验、售后处理与二次触达。
+- 分层运营策略见报告；模型指标偏弱属探索性结论，局限已在报告中说明。
+
+### 相关文件
+- 脚本：`scripts/build_p1_features.py`、`scripts/step2_rfm.py`、`scripts/step3_kmeans.py`、`scripts/step4_repurchase.py`
+- 特征表：`data/olist/clean/olist_customer_features.csv`、`olist_customer_features_scored.csv`、`olist_customer_cluster.csv`、`olist_first_order_features.csv`
+- 报告：`report/p1_segmentation_strategy.md`
+- 图表：`charts/p1_rfm_distribution.png`（RFM 分布）、`charts/p1_kmeans_select_k.png`（选 K 肘部与轮廓系数）
+
+---
+
 ## 项目结构
 ```
 da-ecommerce-sales/
@@ -189,7 +214,7 @@ da-ecommerce-sales/
 ```bash
 # 1. 虚拟环境与依赖
 python3 -m venv .venv
-.venv/bin/pip install pandas numpy openpyxl matplotlib seaborn jupyter ipykernel
+.venv/bin/pip install pandas numpy openpyxl matplotlib seaborn scikit-learn scipy jupyter ipykernel
 
 # 2. Part A：模拟数据流程
 .venv/bin/python scripts/generate_dataset.py
@@ -215,7 +240,13 @@ python3 -m venv .venv
 .venv/bin/python scripts/run_olist_sql.py          # 执行 sql/olist/ 全部查询并导出结果
 .venv/bin/python scripts/build_dashboard_olist.py  # 生成 dashboard_olist.html
 
-# 6. 打开看板：浏览器直接打开 dashboard.html / dashboard_diamonds.html / dashboard_ecommerce.html / dashboard_olist.html
+# 6. Part E：客户分层与复购预测（建模延伸）
+.venv/bin/python scripts/build_p1_features.py     # 客户级 RFM 特征与复购标签
+.venv/bin/python scripts/step2_rfm.py              # RFM 打分、分布与规则分层
+.venv/bin/python scripts/step3_kmeans.py          # K-means 选 K 与四簇画像
+.venv/bin/python scripts/step4_repurchase.py       # 无泄漏逻辑回归复购预测与评估
+
+# 7. 打开看板：浏览器直接打开 dashboard.html / dashboard_diamonds.html / dashboard_ecommerce.html / dashboard_olist.html
 ```
 
 ## 局限性
@@ -223,4 +254,5 @@ python3 -m venv .venv
 - Part B 以描述性分析为主，未做统计显著性检验；品质溢价需在控制克拉后用回归或匹配分组进一步估算。
 - Part C 的 Cohort 留存受模拟数据归类方式影响存在非单调回摆；复购/高价值分布不代表真实业务，需在真实数据上复核。
 - Part D（Olist）数据止于 2018-08，后期 cohort 存在右截尾（留存显示为 0 不代表真实流失）；数据集无成本、库存与退货字段，无法计算毛利与周转；以描述性分析为主，未做显著性检验；地理坐标表本次未纳入。
+- Part E 聚类轮廓系数约 0.31，簇分离度受长尾与 3% 类别不平衡影响；复购预测 AUC 0.554，首单特征预测力有限，模型结论为探索性，扩充特征与样本后可再验证。
 - 少量尺寸极端异常未做缩尾，后续可复核剔除。
