@@ -136,6 +136,7 @@ def build_chinese(path):
 
     add_line(doc, '项目二 ｜ 真实钻石价格数据分析', '2026')
     add_bullet(doc, '清洗 53,775 条真实成交样本，用 pandas 与 8 条 SQL 查询完成分组、窗口排名、价格分层与交叉分析。')
+    add_bullet(doc, '按切工、颜色、净度分组对比均价与每克拉价格，识别出品质等级与克拉大小相互交织、均价差异不能直接等同于品质溢价；将样本分为四档价格层，约 56% 集中在 $3,000 以下，高端层（≥$7,000）占 17.2%、平均克拉 1.55。')
     add_bullet(doc, '识别克拉重量为最强价格驱动因素（r = 0.922），产出交互式价格分析看板。')
 
     doc.save(path)
@@ -181,6 +182,7 @@ def build_english(path):
 
     add_line(doc, 'Diamond Price Analysis | Personal Portfolio', '2026')
     add_bullet(doc, 'Cleaned 53,775 real transaction samples; analyzed price drivers with pandas and 8 SQL queries (grouping, window ranking, tiering, cross-tabulation).')
+    add_bullet(doc, 'Compared prices and per-carat price across cut, color and clarity, finding quality grades are confounded with carat size so raw price gaps do not equal quality premiums; segmented samples into four price tiers, ~56% below $3,000 and the top tier (≥$7,000) at 17.2% and 1.55 carats on average.')
     add_bullet(doc, 'Identified carat as the strongest price driver (r = 0.922) and built an interactive dashboard.')
 
     doc.save(path)
