@@ -128,11 +128,10 @@ def build_chinese(path):
     add_section(doc, '项目经历')
     add_line(doc, '项目一 ｜ 巴西电商多表经营分析（Olist 公开数据集）', '2026')
     add_bullet(doc, '在 SQLite 中清洗并整合 8 张关系表（99,441 订单、32,951 商品、3,095 卖家、112,650 订单项），建立索引并校验关联完整性，孤儿外键为 0。')
-    add_bullet(doc, '编写 9 条 ANSI SQL 查询，使用多表 JOIN、CTE、窗口函数、Cohort 留存与生命周期漏斗，分析 GMV、客单价、复购、类目、支付方式与评价分布。')
-    add_bullet(doc, '发现复购客（≥2 单）仅占客户 3.0%、贡献 5.6% GMV，人均消费约为新客 1.9 倍；生命周期漏斗：首单 93,358 → 复购 2,801 → 高价值 228。')
-    add_bullet(doc, '搭建可交互 HTML / JS 看板，支持按客户州、类目、卖家州联动筛选，并撰写分析报告说明结论与局限。')
-    add_bullet(doc, '基于 9.3 万客户构建 RFM 特征，使用 K-means（K=4）完成客户分群，输出高价值新客、忠实复购客、低评价客、低价普通客四类画像及差异化运营策略。')
-    add_bullet(doc, '采用无泄漏口径（仅使用首单可得特征）构建逻辑回归复购预测模型，完成训练/测试划分与混淆矩阵、召回率、AUC 评估，判断首单信息对复购的预测能力有限。')
+    add_bullet(doc, '编写 9 条 SQLite 查询，使用多表 JOIN、CTE、窗口函数、Cohort 留存与生命周期漏斗；发现复购客约占 3.0%、贡献 5.6% GMV，人均消费约为新客 1.9 倍。')
+    add_bullet(doc, '搭建 HTML / JS 看板：全量展示 KPI、复购、漏斗和 Cohort；州、类目、卖家州筛选联动固定随机样本中的趋势与分布图，并说明抽样边界。')
+    add_bullet(doc, '基于 9.3 万客户构建 RFM / K-means 四群描述；另以首单金额、类目和州建立逻辑回归探索基线（AUC 0.549），说明其不适用于未来复购预测。')
+
 
     add_line(doc, '项目二 ｜ 真实钻石价格数据分析', '2026')
     add_bullet(doc, '清洗 53,775 条真实成交样本，用 pandas 与 8 条 SQL 查询完成分组、窗口排名、价格分层与交叉分析。')
@@ -174,11 +173,10 @@ def build_english(path):
     add_section(doc, 'Projects')
     add_line(doc, 'Olist Brazilian E-Commerce Multi-Table Analytics | Personal Portfolio', '2026')
     add_bullet(doc, 'Cleaned and integrated 8 relational tables (99,441 orders, 32,951 products, 3,095 sellers, 112,650 order items) in SQLite; built indexes and verified referential integrity with 0 orphan foreign keys.')
-    add_bullet(doc, 'Developed 9 ANSI SQL queries using multi-table JOINs, CTEs, window functions, cohort retention and lifecycle funnels to analyze GMV, AOV, repurchase, category, payment method and review scores.')
-    add_bullet(doc, 'Found repeat customers (≥2 orders) are only 3.0% of customers yet contribute 5.6% of GMV, spending ~1.9x per customer; funnel: 93,358 first-time → 2,801 repeat → 228 high-value.')
-    add_bullet(doc, 'Built an interactive HTML / JS dashboard with cross-filtering by customer state, category and seller state, and documented findings and caveats in a written report.')
-    add_bullet(doc, 'Built RFM features for 93k+ customers and applied K-means clustering (K=4) to segment them into four profiles (high-potential new buyers, loyal repeat buyers, low-review buyers, price-sensitive buyers) with tailored strategies.')
-    add_bullet(doc, 'Built a leakage-free logistic regression repurchase model using first-order features only; split train/test and evaluated with confusion matrix, recall and AUC, concluding first-order features have limited predictive power for repurchase.')
+    add_bullet(doc, 'Developed 9 SQLite queries with multi-table JOINs, CTEs, window functions, cohort retention and lifecycle funnels; found repeat buyers were 3.0% of customers and contributed 5.6% of GMV, with ~1.9x spend per customer.')
+    add_bullet(doc, 'Built an HTML / JS dashboard separating full-data KPI, repurchase, funnel and cohort views from state/category/seller filters over a fixed-seed sample; documented the sampling boundary.')
+    add_bullet(doc, 'Created descriptive RFM / K-means profiles for 93k+ customers and a logistic-regression baseline using first-order amount, category and state (AUC 0.549); documented that it is not a future repurchase predictor.')
+
 
     add_line(doc, 'Diamond Price Analysis | Personal Portfolio', '2026')
     add_bullet(doc, 'Cleaned 53,775 real transaction samples; analyzed price drivers with pandas and 8 SQL queries (grouping, window ranking, tiering, cross-tabulation).')

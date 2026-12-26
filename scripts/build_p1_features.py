@@ -37,12 +37,14 @@ def agg_customer(g: pd.DataFrame) -> pd.Series:
         "F": g["order_id"].nunique(),                       # 频次：去重订单数
         "M": g["order_total"].sum(),                          # 金额：订单级去重后求和
         "R": (ref_date - g["order_date"].max()).days,        # 最近购买间隔天数
-        "category_n": g["category"].nunique(),               # 购买类目数
         "review_avg": g["review_score"].mean(),              # 平均评价分
         "state": g["state"].iloc[0],
     })
 
 feat = order_level.groupby("customer_unique_id").apply(agg_customer, include_groups=False).reset_index()
+# 类目数从订单项明细计算，不能只数每单任意一条代表行。
+category_counts = df.groupby("customer_unique_id")["category"].nunique().rename("category_n")
+feat = feat.join(category_counts, on="customer_unique_id")
 feat["aov"] = feat["M"] / feat["F"]                          # 客单价
 feat["y"] = (feat["F"] >= 2).astype(int)                      # 复购标签
 

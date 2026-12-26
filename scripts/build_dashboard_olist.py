@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 生成 Olist 巴西电商真实数据看板：dashboard_olist.html
-- 全量 KPI、复购对比、生命周期漏斗、Cohort 留存、支付与评价分布由 SQLite 实算后内联；
+- 全量 KPI、复购对比、生命周期漏斗、Cohort 留存、支付与评价分布由 SQLite / pandas 实算后内联；
 - 抽样订单行内联到前端，供客户州/类目/卖家州筛选联动趋势与分布图；
 - Plotly.js 走 jsDelivr CDN，单文件可直接打开。
 """
@@ -48,14 +48,23 @@ df["customer_type"] = df["customer_unique_id"].isin(repeat).map(
     {True: "复购客(>=2单)", False: "新客(1单)"}
 )
 
-# 全量 KPI
+# 全量 KPI；评价均分按订单评价计算，避免多商品订单重复加权。
+avg_review = pd.read_sql_query(
+    """
+    SELECT AVG(r.review_score) AS avg_review
+    FROM orders o
+    JOIN reviews r ON o.order_id = r.order_id
+    WHERE o.order_status = 'delivered'
+    """,
+    conn,
+).iloc[0]["avg_review"]
 kpi = {
     "gmv": round(df["order_total"].sum(), 2),
     "orders": int(df["order_id"].nunique()),
     "buyers": int(df["customer_unique_id"].nunique()),
     "aov": round(df["order_total"].sum() / df["order_id"].nunique(), 2),
     "items": int(len(df)),
-    "avg_review": round(df["review_score"].mean(), 2),
+    "avg_review": round(float(avg_review), 2),
 }
 
 # 新客 vs 复购客（客户级，与 o02 同口径）
@@ -109,11 +118,16 @@ df["period"] = (
 ).astype(int)
 pivot = df.groupby(["first_date", "period"])["customer_unique_id"].nunique().unstack(fill_value=0)
 cohort = []
+last_month = df["purchase_ts"].max().to_period("M")
 for fmonth, row in pivot.sort_index().iterrows():
     m0 = int(row.get(0, 0))
+    max_observed_period = (last_month.year - fmonth.year) * 12 + last_month.month - fmonth.month
     entry = {"cohort": fmonth.strftime("%Y-%m"), "m0": 1.0}
     for p in range(1, 5):
-        entry[f"m{p}"] = round(row.get(p, 0) / m0, 3) if m0 else 0
+        if p > max_observed_period:
+            entry[f"m{p}"] = None
+        else:
+            entry[f"m{p}"] = round(row.get(p, 0) / m0, 3) if m0 else 0
     cohort.append(entry)
 
 # 抽样订单行（前端联动）
@@ -158,6 +172,7 @@ HTML = """<!DOCTYPE html>
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
   .card h3{font-size:14px;margin-bottom:10px}
   .chart{width:100%;height:330px}
+  .sample-status{margin:-4px 0 14px;color:var(--muted);font-size:12px}
   .notes{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:24px}
   .notes h2{font-size:16px;margin-bottom:12px}
   .notes ul{padding-left:20px}
@@ -186,7 +201,8 @@ HTML = """<!DOCTYPE html>
 <div class="wrap">
   <div class="kpis" id="kpis"></div>
 
-  <div class="section-title">经营分布（随上方筛选联动）</div>
+  <div class="section-title">筛选图表（固定随机样本，最多 6,000 条订单项）</div>
+  <p id="sampleStatus" class="sample-status" role="status"></p>
   <div class="grid">
     <div class="card"><h3>月度 GMV 与订单数</h3><div id="trend" class="chart"></div></div>
     <div class="card"><h3>类目 GMV Top15 与件单价</h3><div id="cat" class="chart"></div></div>
@@ -199,7 +215,7 @@ HTML = """<!DOCTYPE html>
   <div class="section-title">客户生命周期漏斗（全量）</div>
   <div class="card"><div id="funnel" class="chart" style="height:300px"></div></div>
 
-  <div class="section-title">Cohort 留存（全量，按首购月份分组）</div>
+  <div class="section-title">Cohort 留存（全量，按首购月份分组；空白表示观察窗口不足）</div>
   <div class="card"><div id="cohort" class="chart" style="height:360px"></div></div>
 
   <div class="notes">
@@ -213,7 +229,7 @@ HTML = """<!DOCTYPE html>
   </div>
 </div>
 
-<footer>说明：KPI、漏斗、Cohort、支付与评价分布基于全量 delivered 订单计算；分布图表基于内联抽样记录联动。数据来源：Olist Brazilian E-Commerce Public Dataset（公开数据集）。</footer>
+<footer>口径：顶部 KPI、复购、漏斗、Cohort、支付与评价使用全量聚合结果；州/类目/卖家州筛选联动的趋势及分布图使用固定随机种子抽取的最多 6,000 条订单项。抽样图表不是筛选后的全量 KPI。数据来源：Olist Brazilian E-Commerce Public Dataset（公开数据集）。</footer>
 
 <script>
 const DATA = __PAYLOAD__;
@@ -313,7 +329,7 @@ function renderCohort(){
   const cohorts=DATA.cohort.map(d=>d.cohort);
   const periods=["m0","m1","m2","m3","m4"];
   const z=DATA.cohort.map(d=>periods.map(p=>d[p]));
-  const text=z.map(row=>row.map(v=>(v*100).toFixed(0)+"%"));
+  const text=z.map(row=>row.map(v=>v===null?"":(v*100).toFixed(0)+"%"));
   Plotly.react("cohort",[{
     type:"heatmap", z:z, x:["首月","第2月","第3月","第4月","第5月"], y:cohorts,
     text:text, texttemplate:"%{text}", colorscale:"Blues",
@@ -323,6 +339,8 @@ function renderCohort(){
 
 function renderAll(){
   const rows=getFiltered();
+  document.getElementById("sampleStatus").textContent =
+    `当前筛选包含 ${rows.length.toLocaleString("zh-CN")} 条样本订单项；趋势和分布图为固定随机样本结果。`;
   renderTrend(rows); renderCat(rows); renderRegion(rows);
 }
 ["fState","fCategory","fSellerState"].forEach(id=>document.getElementById(id).addEventListener("change", renderAll));

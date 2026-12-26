@@ -53,7 +53,7 @@ for ax, col in zip(axes.flat, cols):
     ax.set_title(col)
 plt.tight_layout()
 plt.savefig("charts/p1_rfm_distribution.png", dpi=150, bbox_inches="tight")
-plt.show()
 
 df.to_csv("data/olist/clean/olist_customer_features_scored.csv", index=False)
 print("\n已导出打分后特征表")
+print("特征分布图已保存：charts/p1_rfm_distribution.png")

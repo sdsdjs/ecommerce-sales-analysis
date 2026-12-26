@@ -22,18 +22,18 @@ X = df[feat_cols].values
 scaler = StandardScaler()
 X_scaled = scaler.fit_transform(X)
 
-# 5. 扫 K=2~8：inertia 全量算；轮廓系数抽样 2 万估计趋势（全量 O(n²) 太慢）
-rng = np.random.default_rng(42)
-sample_idx = rng.choice(len(df), size=min(20000, len(df)), replace=False)
-X_sample = X_scaled[sample_idx]
-
+# 5. 扫 K=2~8：inertia 用全量计算；silhouette 固定随机抽样最多 5,000 行估计。
+# silhouette 的距离计算约随样本数平方增长，5,000 行足以比较候选 K，运行时间更可控。
+SILHOUETTE_SAMPLE_N = min(5000, len(df))
 inertias, sils = [], []
 K_range = range(2, 9)
 for k in K_range:
     km = KMeans(n_clusters=k, random_state=42, n_init=5)
-    km.fit(X_scaled)
+    labels = km.fit_predict(X_scaled)
     inertias.append(km.inertia_)
-    sils.append(silhouette_score(X_sample, km.labels_[sample_idx]))
+    sils.append(silhouette_score(
+        X_scaled, labels, sample_size=SILHOUETTE_SAMPLE_N, random_state=42
+    ))
 
 for k, i, s in zip(K_range, inertias, sils):
     print(f"K={k}  inertia={i:.1f}  silhouette={s:.3f}")
@@ -47,18 +47,29 @@ ax2.plot(list(K_range), sils, "s-", color="tab:red")
 ax2.set_ylabel("silhouette", color="tab:red")
 plt.tight_layout()
 plt.savefig("charts/p1_kmeans_select_k.png", dpi=150, bbox_inches="tight")
-plt.show()
 
 # ===== 3.2 选定 K=4 聚类 + 簇画像 =====
 K = 4
 km = KMeans(n_clusters=K, random_state=42, n_init=10)
 df["cluster"] = km.fit_predict(X_scaled)
 
+cluster_means = df.groupby("cluster").agg(
+    F=("F", "mean"), M=("M", "mean"), review_avg=("review_avg", "mean")
+)
+remaining = sorted(cluster_means.index.tolist())
+repeat_cluster = cluster_means["F"].idxmax()
+remaining.remove(repeat_cluster)
+spend_cluster = cluster_means.loc[remaining, "M"].idxmax()
+remaining.remove(spend_cluster)
+review_cluster = cluster_means.loc[remaining, "review_avg"].idxmin()
+remaining.remove(review_cluster)
+other_cluster = remaining.pop()
+
 cluster_name = {
-    0: "高客单好评新客",
-    1: "低评价新客",
-    2: "忠实复购客",
-    3: "低价普通新客",
+    repeat_cluster: "高频复购客群",
+    spend_cluster: "高消费客群",
+    review_cluster: "低评价客群",
+    other_cluster: "其他客群",
 }
 df["cluster_name"] = df["cluster"].map(cluster_name)
 
